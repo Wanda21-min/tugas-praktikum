@@ -1,10 +1,11 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
 // Komponen kartu untuk satu kontak (Kasus B: Relasi).
-// Data satu kontak diterima lewat props.
-export default function KartuKontak({ kontak }) {
+// Data satu kontak diterima lewat props, beserta status penanda
+// kontak penting dan fungsi untuk mengubahnya.
+export default function KartuKontak({ kontak, penting, onTekanPenting }) {
   return (
     <View style={styles.kartu}>
       <Image source={{ uri: kontak.image }} style={styles.foto} />
@@ -23,6 +24,17 @@ export default function KartuKontak({ kontak }) {
           <Text style={styles.kota}>{kontak.address.city}</Text>
         </View>
       </View>
+      <Pressable
+        style={styles.tombolPenanda}
+        onPress={onTekanPenting}
+        hitSlop={8}
+      >
+        <Ionicons
+          name={penting ? 'star' : 'star-outline'}
+          size={24}
+          color={penting ? WARNA.bintang : WARNA.teksRedup}
+        />
+      </Pressable>
     </View>
   );
 }
@@ -72,5 +84,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: WARNA.teksRedup,
     marginLeft: 4,
+  },
+  tombolPenanda: {
+    marginLeft: 8,
+    padding: 4,
   },
 });

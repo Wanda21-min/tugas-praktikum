@@ -1,28 +1,112 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 import { DAFTAR_KONTAK } from '@/data/kontak';
 import KartuKontak from '@/components/KartuKontak';
 
-// Beranda aplikasi Relasi (Kasus B): daftar kartu kontak satu kolom.
+// Beranda aplikasi Relasi (Kasus B): daftar kontak dengan pencarian
+// berdasarkan nama lengkap dan penanda kontak penting.
 export default function Beranda() {
-  // Tantangan nilai tambah: urutkan kontak berdasarkan nama depan (A sampai Z).
+  const [penting, setPenting] = useState([]);
+  const [kataKunci, setKataKunci] = useState('');
+  const [urutanTerbalik, setUrutanTerbalik] = useState(false);
+
+  function ubahPenting(id) {
+    if (penting.includes(id)) {
+      setPenting(penting.filter((idPenting) => idPenting !== id));
+    } else {
+      setPenting([...penting, id]);
+    }
+  }
+
+  // Kontak terurut berdasarkan nama depan, A sampai Z atau Z sampai A
+  // (tantangan nilai tambah: tombol membalik urutan).
   const kontakTerurut = [...DAFTAR_KONTAK].sort((a, b) =>
-    a.firstName.localeCompare(b.firstName)
+    urutanTerbalik
+      ? b.firstName.localeCompare(a.firstName)
+      : a.firstName.localeCompare(b.firstName)
+  );
+
+  // Pencarian berdasarkan nama lengkap (nama depan + nama belakang).
+  const kontakTampil = kontakTerurut.filter((kontak) =>
+    `${kontak.firstName} ${kontak.lastName}`
+      .toLowerCase()
+      .includes(kataKunci.toLowerCase())
   );
 
   return (
-    <ScrollView style={styles.layar} contentContainerStyle={styles.isi}>
-      <Text style={styles.sapaan}>Halo! 👋</Text>
-      <Text style={styles.judul}>Daftar Kontak</Text>
-      <Text style={styles.keterangan}>
-        {kontakTerurut.length} kontak tersimpan, terurut A sampai Z.
-      </Text>
-      <View style={styles.daftar}>
-        {kontakTerurut.map((kontak) => (
-          <KartuKontak key={kontak.id} kontak={kontak} />
-        ))}
+    <View style={styles.layar}>
+      <View style={styles.kepala}>
+        <Text style={styles.sapaan}>Halo! 👋</Text>
+        <Text style={styles.judul}>Daftar Kontak</Text>
+
+        <View style={styles.kotakCari}>
+          <Ionicons name="search" size={20} color={WARNA.teksRedup} />
+          <TextInput
+            style={styles.inputCari}
+            placeholder="Cari kontak..."
+            placeholderTextColor={WARNA.teksRedup}
+            value={kataKunci}
+            onChangeText={setKataKunci}
+          />
+          {kataKunci !== '' && (
+            <Pressable onPress={() => setKataKunci('')} hitSlop={8}>
+              <Ionicons name="close-circle" size={20} color={WARNA.teksRedup} />
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.barisKeterangan}>
+          <Text style={styles.jumlah}>
+            {kontakTampil.length} kontak ditemukan
+          </Text>
+          <Pressable
+            style={styles.tombolUrutan}
+            onPress={() => setUrutanTerbalik(!urutanTerbalik)}
+            hitSlop={8}
+          >
+            <Ionicons
+              name="swap-vertical"
+              size={16}
+              color={WARNA.utama}
+            />
+            <Text style={styles.teksUrutan}>
+              {urutanTerbalik ? 'Z–A' : 'A–Z'}
+            </Text>
+          </Pressable>
+        </View>
       </View>
-    </ScrollView>
+
+      <FlatList
+        data={kontakTampil}
+        keyExtractor={(kontak) => kontak.id.toString()}
+        contentContainerStyle={styles.isiDaftar}
+        renderItem={({ item }) => (
+          <KartuKontak
+            kontak={item}
+            penting={penting.includes(item.id)}
+            onTekanPenting={() => ubahPenting(item.id)}
+          />
+        )}
+        ListEmptyComponent={
+          <View style={styles.kosong}>
+            <Ionicons name="search-outline" size={56} color={WARNA.garis} />
+            <Text style={styles.judulKosong}>Kontak tidak ditemukan</Text>
+            <Text style={styles.teksKosong}>
+              Coba kata kunci lain, misalnya "emma" atau "brown".
+            </Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
@@ -31,9 +115,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: WARNA.latar,
   },
-  isi: {
-    padding: 20,
-    paddingBottom: 32,
+  kepala: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
   },
   sapaan: {
     fontSize: 16,
@@ -44,14 +128,68 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: WARNA.teks,
     marginTop: 4,
+    marginBottom: 16,
   },
-  keterangan: {
+  kotakCari: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: WARNA.kartu,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    paddingHorizontal: 12,
+  },
+  inputCari: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: WARNA.teks,
+  },
+  barisKeterangan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    marginBottom: 12,
+  },
+  jumlah: {
+    fontSize: 13,
+    color: WARNA.teksRedup,
+  },
+  tombolUrutan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: WARNA.utamaMuda,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  teksUrutan: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: WARNA.utama,
+  },
+  isiDaftar: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+  },
+  kosong: {
+    alignItems: 'center',
+    paddingTop: 48,
+    paddingHorizontal: 32,
+  },
+  judulKosong: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: WARNA.teks,
+    marginTop: 12,
+  },
+  teksKosong: {
     fontSize: 14,
     color: WARNA.teksRedup,
-    marginTop: 6,
-    marginBottom: 20,
-  },
-  daftar: {
-    flexDirection: 'column',
+    textAlign: 'center',
+    marginTop: 4,
   },
 });
