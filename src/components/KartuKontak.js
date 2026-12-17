@@ -5,9 +5,14 @@ import { WARNA } from '@/constants/warna';
 // Komponen kartu untuk satu kontak (Kasus B: Relasi).
 // Data satu kontak diterima lewat props, beserta status penanda
 // kontak penting dan fungsi untuk mengubahnya.
-export default function KartuKontak({ kontak, penting, onTekanPenting }) {
+export default function KartuKontak({
+  kontak,
+  penting,
+  onTekan,
+  onTekanPenting,
+}) {
   return (
-    <View style={styles.kartu}>
+    <Pressable style={styles.kartu} onPress={onTekan}>
       <Image source={{ uri: kontak.image }} style={styles.foto} />
       <View style={styles.teks}>
         <Text style={styles.nama} numberOfLines={1}>
@@ -35,7 +40,7 @@ export default function KartuKontak({ kontak, penting, onTekanPenting }) {
           color={penting ? WARNA.bintang : WARNA.teksRedup}
         />
       </Pressable>
-    </View>
+    </Pressable>
   );
 }
 

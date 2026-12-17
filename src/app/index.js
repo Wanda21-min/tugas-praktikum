@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -7,17 +7,40 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
-import { DAFTAR_KONTAK } from '@/data/kontak';
+import { LayarError, LayarMemuat } from '@/components/LayarStatus';
+import { ambilDaftarKontak } from '@/lib/api';
 import KartuKontak from '@/components/KartuKontak';
 
 // Beranda aplikasi Relasi (Kasus B): daftar kontak dengan pencarian
 // berdasarkan nama lengkap dan penanda kontak penting.
 export default function Beranda() {
+  const router = useRouter();
+  const [daftarKontak, setDaftarKontak] = useState([]);
+  const [memuat, setMemuat] = useState(true);
+  const [pesanError, setPesanError] = useState('');
   const [penting, setPenting] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
   const [urutanTerbalik, setUrutanTerbalik] = useState(false);
+
+  async function muatKontak() {
+    setMemuat(true);
+    setPesanError('');
+    try {
+      const data = await ambilDaftarKontak();
+      setDaftarKontak(data);
+    } catch (error) {
+      setPesanError(error.message);
+    } finally {
+      setMemuat(false);
+    }
+  }
+
+  useEffect(() => {
+    muatKontak();
+  }, []);
 
   function ubahPenting(id) {
     if (penting.includes(id)) {
@@ -29,7 +52,7 @@ export default function Beranda() {
 
   // Kontak terurut berdasarkan nama depan, A sampai Z atau Z sampai A
   // (tantangan nilai tambah: tombol membalik urutan).
-  const kontakTerurut = [...DAFTAR_KONTAK].sort((a, b) =>
+  const kontakTerurut = [...daftarKontak].sort((a, b) =>
     urutanTerbalik
       ? b.firstName.localeCompare(a.firstName)
       : a.firstName.localeCompare(b.firstName)
@@ -41,6 +64,14 @@ export default function Beranda() {
       .toLowerCase()
       .includes(kataKunci.toLowerCase())
   );
+
+  if (memuat) {
+    return <LayarMemuat />;
+  }
+
+  if (pesanError) {
+    return <LayarError pesan={pesanError} onCobaLagi={muatKontak} />;
+  }
 
   return (
     <View style={styles.layar}>
@@ -93,6 +124,7 @@ export default function Beranda() {
           <KartuKontak
             kontak={item}
             penting={penting.includes(item.id)}
+            onTekan={() => router.push(`/kontak/${item.id}`)}
             onTekanPenting={() => ubahPenting(item.id)}
           />
         )}
